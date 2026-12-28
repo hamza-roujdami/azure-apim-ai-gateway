@@ -1,0 +1,35 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Azure CLI
+        run: curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+
+      - name: Offline policy and template checks
+        run: |
+          python3 -m unittest discover -s tests -p policy_contract_test.py
+          python3 -m unittest discover -s tests -p test_reference_template.py
+
+      - name: Compile Bicep
+        run: az bicep build --file infra/main.bicep --stdout >/dev/null
+
+      - name: Compile customer reference
+        run: az bicep build --file infra/reference.bicep --stdout >/dev/null
