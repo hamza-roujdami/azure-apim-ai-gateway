@@ -1,0 +1,13 @@
+<!--
+  The policy for all APIs. Every call signs in with a Microsoft Entra token, then gets a rate limit.
+  APIs keep <base /> in <inbound> so this runs for them.
+-->
+<policies>
+    <inbound>
+        <include-fragment fragment-id="sign-in" />
+        <include-fragment fragment-id="rate-limits" />
+    </inbound>
+    <backend><forward-request /></backend>
+    <outbound />
+    <on-error />
+</policies>

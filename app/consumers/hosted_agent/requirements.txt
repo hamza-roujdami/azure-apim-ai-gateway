@@ -1,0 +1,6 @@
+agent-framework-core==1.29.0
+agent-framework-openai==1.19.1
+agent-framework-foundry-hosting-responses==1.0.0rc2
+azure-identity==1.27.1
+mcp==2.3.0
+tenacity==9.1.2

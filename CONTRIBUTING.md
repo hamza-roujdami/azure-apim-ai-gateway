@@ -1,27 +1,23 @@
 # Contributing
 
-Keep examples simple and measurable.
+Keep it simple. Every change should make the reference easier to follow, not bigger.
 
-## Add a policy
+## Add or change a policy
 
-Every policy should include:
+Say whether the policy is required or optional, what the caller gets back (status code and reason),
+and what it costs in latency or money. Add a check to `tests/test.py` or a contract test.
 
-- Required or optional status
-- Identity and authorization requirements
-- HTTP result behavior
-- Cost or latency impact
-- Test cases
-- Known API Management tier limitations
-
-Change the rate-limit and token-limit policy in `apim-rate-limit-toolkit` first, then copy it here.
+`gateway/policies/rate-limits.xml` and `token-limits.xml` come from `apim-rate-limit-toolkit`.
+Change them there first, then copy them here.
 
 ## Validate changes
 
 ```bash
-python3 -m unittest discover -s tests -p policy_contract_test.py
-python3 -m unittest discover -s tests -p test_reference_template.py
-az bicep build --file infra/main.bicep --stdout >/dev/null
-az bicep build --file infra/reference.bicep --stdout >/dev/null
+python3 -m unittest discover -s tests -p '*_test.py'
+PYTHONPATH=app/consumers python3 -m unittest tests/test_external_client.py tests/test_setup_agents.py
+python3 -m unittest discover -s app/consumers/hosted_agent -p 'test_*.py'
+python3 -m unittest discover -s tests -p test_ui.py   # in a venv with app/ui/requirements.txt
+az bicep build --file main.bicep --stdout >/dev/null
 ```
 
-Live Azure tests require an existing lab and explicit approval.
+Live Azure tests need a deployed lab and the owner's approval. Never commit keys, tokens or customer data.

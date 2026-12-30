@@ -23,13 +23,30 @@ jobs:
       - name: Install Azure CLI
         run: curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
 
-      - name: Offline policy and template checks
+      - name: Install consumer dependencies
         run: |
-          python3 -m unittest discover -s tests -p policy_contract_test.py
-          python3 -m unittest discover -s tests -p test_reference_template.py
+          python -m pip install -r app/consumers/hosted_agent/requirements.txt -r app/consumers/requirements-external.txt \
+            -r app/consumers/requirements-aca-agent.txt -r app/consumers/requirements-setup.txt
+
+      - name: Offline checks
+        run: |
+          python3 -m unittest discover -s tests -p '*_test.py'
+          PYTHONPATH=app/consumers python3 -m unittest tests/test_external_client.py tests/test_setup_agents.py
+          python3 -m unittest discover -s app/consumers/hosted_agent -p 'test_*.py'
+
+      # Chainlit needs mcp<2, the consumers need mcp 2, so the console gets its own environment.
+      - name: Test console checks
+        run: |
+          python3 -m venv /tmp/ui && /tmp/ui/bin/pip install -q -r app/ui/requirements.txt
+          /tmp/ui/bin/python -m unittest discover -s tests -p test_ui.py
+
+      - name: Build external consumer image
+        run: |
+          docker build --quiet -f app/consumers/Dockerfile.external -t apim-external-test app/consumers
+          docker run --rm --entrypoint python apim-external-test -c 'import external_app, external_client'
 
       - name: Compile Bicep
-        run: az bicep build --file infra/main.bicep --stdout >/dev/null
-
-      - name: Compile customer reference
-        run: az bicep build --file infra/reference.bicep --stdout >/dev/null
+        run: |
+          az bicep build --file main.bicep --stdout >/dev/null
+          az bicep build-params --file main.bicepparam --stdout >/dev/null
+          bash -n deploy.sh
